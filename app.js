@@ -65,9 +65,51 @@ const recipes = [
         category: "pizza"
     }
 ];
+let currentFilter = 'all';
+let currentSort = 'none';
+
 
 // Select Container
 const recipeContainer = document.querySelector('#recipe-container');
+const filterButtons = document.querySelectorAll('.filter-btn');
+const sortButtons = document.querySelectorAll('.sort-btn');
+
+const applyFilter = (recipes, filterType) => {
+    switch (filterType) {
+        case 'easy':
+            return recipes.filter(r => r.difficulty === 'easy');
+        case 'medium':
+            return recipes.filter(r => r.difficulty === 'medium');
+        case 'hard':
+            return recipes.filter(r => r.difficulty === 'hard');
+        case 'quick':
+            return recipes.filter(r => r.time < 30);
+        default:
+            return recipes;
+    }
+};
+
+const applySort = (recipes, sortType) => {
+    switch (sortType) {
+        case 'name':
+            return [...recipes].sort((a, b) => a.title.localeCompare(b.title));
+        case 'time':
+            return [...recipes].sort((a, b) => a.time - b.time);
+        default:
+            return recipes;
+    }
+};
+
+
+const updateDisplay = () => {
+    let updated = applyFilter(recipes, currentFilter);
+    updated = applySort(updated, currentSort);
+    renderRecipes(updated);
+};
+
+
+
+
 
 // Create Recipe Card
 const createRecipeCard = (recipe) => {
@@ -94,5 +136,21 @@ const renderRecipes = (recipesToRender) => {
     recipeContainer.innerHTML = allCardsHTML;
 };
 
+filterButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        currentFilter = e.target.dataset.filter;
+        updateDisplay();
+    });
+});
+
+sortButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        currentSort = e.target.dataset.sort;
+        updateDisplay();
+    });
+});
+
+
 // Initialize
-renderRecipes(recipes);
+updateDisplay();
+
