@@ -132,4 +132,23 @@ main {
     background: #667eea;
     color: white;
 }
+.ingredients-container,
+.steps-container {
+    display: none;
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.ingredients-container.visible,
+.steps-container.visible {
+    display: block;
+}
+
+.card-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
 
