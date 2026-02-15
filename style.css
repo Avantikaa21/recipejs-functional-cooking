@@ -151,4 +151,17 @@ main {
     gap: 0.5rem;
     margin-top: 1rem;
 }
+.recipe-card {
+    position: relative;
+}
+
+.favorite-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    cursor: pointer;
+}
 

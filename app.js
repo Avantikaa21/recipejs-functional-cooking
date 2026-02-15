@@ -179,12 +179,20 @@ steps: [
 ];
 let currentFilter = 'all';
 let currentSort = 'none';
+let searchQuery = '';
+let debounceTimer;
+let favorites = JSON.parse(localStorage.getItem('recipeFavorites')) || [];
+
+
 
 
 // Select Container
 const recipeContainer = document.querySelector('#recipe-container');
 const filterButtons = document.querySelectorAll('.filter-btn');
 const sortButtons = document.querySelectorAll('.sort-btn');
+const searchInput = document.querySelector('#search-input');
+const clearSearchBtn = document.querySelector('#clear-search');
+
 
 const applyFilter = (recipes, filterType) => {
     switch (filterType) {
@@ -201,6 +209,35 @@ const applyFilter = (recipes, filterType) => {
     }
 };
 
+// NEW: Search filter
+const filterBySearch = (recipes, query) => {
+    if (!query || query.trim() === '') {
+        return recipes;
+    }
+
+    const lowerQuery = query.toLowerCase().trim();
+
+    return recipes.filter(recipe => {
+        // Search in title
+        const titleMatch = recipe.title
+            .toLowerCase()
+            .includes(lowerQuery);
+
+        // Search in ingredients
+        const ingredientMatch = recipe.ingredients.some(ingredient =>
+            ingredient.toLowerCase().includes(lowerQuery)
+        );
+
+        // Search in description
+        const descriptionMatch = recipe.description
+            .toLowerCase()
+            .includes(lowerQuery);
+
+        return titleMatch || ingredientMatch || descriptionMatch;
+    });
+};
+
+
 const applySort = (recipes, sortType) => {
     switch (sortType) {
         case 'name':
@@ -212,12 +249,47 @@ const applySort = (recipes, sortType) => {
     }
 };
 
+// ============================================
+// FAVORITES MANAGEMENT
+// ============================================
+
+// Save favorites to localStorage
+const saveFavorites = () => {
+    localStorage.setItem('recipeFavorites', JSON.stringify(favorites));
+};
+
+// Toggle favorite
+const toggleFavorite = (recipeId) => {
+    const id = parseInt(recipeId);
+
+    if (favorites.includes(id)) {
+        // Remove from favorites
+        favorites = favorites.filter(fav => fav !== id);
+    } else {
+        // Add to favorites
+        favorites.push(id);
+    }
+
+    saveFavorites();
+    updateDisplay(); // re-render cards
+};
+
+
 
 const updateDisplay = () => {
-    let updated = applyFilter(recipes, currentFilter);
-    updated = applySort(updated, currentSort);
-    renderRecipes(updated);
+    let recipesToDisplay = recipes;
+
+    recipesToDisplay = filterBySearch(recipesToDisplay, searchQuery);
+
+
+    recipesToDisplay = applyFilter(recipesToDisplay, currentFilter);
+
+    
+    recipesToDisplay = applySort(recipesToDisplay, currentSort);
+
+    renderRecipes(recipesToDisplay);
 };
+
 
 
 
@@ -225,8 +297,16 @@ const updateDisplay = () => {
 
 // Create Recipe Card
 const createRecipeCard = (recipe) => {
+    const isFavorited = favorites.includes(recipe.id);
+    const heartIcon = isFavorited ? '❤️' : '🤍';
+
     return `
         <div class="recipe-card">
+        
+          <button class="favorite-btn" data-recipe-id="${recipe.id}">
+            ${heartIcon}
+          </button>
+
             <h3>${recipe.title}</h3>
 
             <div class="recipe-meta">
@@ -282,6 +362,24 @@ const renderRecipes = (recipesToRender) => {
     recipeContainer.innerHTML = allCardsHTML;
 };
 
+// SEARCH HANDLER
+const handleSearchInput = (event) => {
+    const query = event.target.value;
+
+    clearTimeout(debounceTimer);
+
+    debounceTimer = setTimeout(() => {
+        searchQuery = query;
+        updateDisplay();
+    }, 300);
+};
+
+// Attach search input listener
+if (searchInput) {
+    searchInput.addEventListener('input', handleSearchInput);
+}
+
+
 filterButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         currentFilter = e.target.dataset.filter;
@@ -297,6 +395,14 @@ sortButtons.forEach(btn => {
 });
 
 recipeContainer.addEventListener('click', (e) => {
+
+     if (e.target.classList.contains('favorite-btn')) {
+        const recipeId = e.target.dataset.recipeId;
+        toggleFavorite(recipeId);
+        return;
+    }  
+
+
     if (!e.target.classList.contains('toggle-btn')) return;
 
     const recipeId = e.target.dataset.recipeId;
